@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Doppel</title>
+<meta name="description" content="Clone camera. Shoot the same room a few times and every take of you ends up in one shot.">
+<meta name="theme-color" content="#f3ede0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Doppel">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ HOME ============ -->
+<section id="home" class="screen">
+  <div class="home-art">
+    <img src="icons/logo.jpg" alt="" class="hero" width="512" height="512">
+  </div>
+  <div class="home-body">
+    <h1 class="wordmark"><img src="icons/wordmark.png" alt="Doppel" width="1200" height="300"></h1>
+    <p class="tagline">One room. Several of you.</p>
+    <div class="home-actions">
+      <button type="button" class="btn big pink" id="newPhotoBtn">New photo</button>
+      <button type="button" class="btn big blue" id="newVideoBtn">New video</button>
+      <button type="button" class="btn ghost" id="continueBtn" hidden>Continue</button>
+    </div>
+    <ol class="how">
+      <li><b>Prop the phone</b> so it can't move.</li>
+      <li><b>Step out</b> and grab the empty room.</li>
+      <li><b>Step in</b> a few times, somewhere new each time.</li>
+    </ol>
+    <p class="foot"><span id="ver">v1.0.0</span> &middot; Everything stays on your phone.</p>
+  </div>
+</section>
+
+<!-- ============ STUDIO ============ -->
+<section id="studio" class="screen" hidden>
+  <header class="bar">
+    <button type="button" class="icon-btn" id="backBtn" aria-label="Home">&#8592;</button>
+    <div class="bar-title"><span id="modeLabel">PHOTO</span> <i>&#9656;</i> <span id="stepLabel">BACKGROUND</span></div>
+    <button type="button" class="icon-btn" id="flipBtn" aria-label="Switch camera">&#8635;</button>
+  </header>
+
+  <div class="stage" id="stage">
+    <canvas id="gl"></canvas>
+    <div class="hint" id="hint"></div>
+    <div class="warn" id="warn" hidden></div>
+    <div class="count" id="count" hidden></div>
+    <div class="rec" id="rec" hidden><i></i><span id="recTime">0:00</span></div>
+    <div class="brush-ring" id="brushRing" hidden></div>
+    <div class="flash" id="flash"></div>
+  </div>
+
+  <div class="side">
+    <div class="strip" id="strip"></div>
+
+    <!-- shoot controls -->
+    <div class="panel" id="shootPanel">
+      <label class="slider">
+        <span class="lab">Earlier takes <b id="ghostVal">70%</b></span>
+        <input type="range" id="ghost" min="0" max="100" value="70">
+      </label>
+      <label class="check" id="hearRow" hidden><input type="checkbox" id="hear"> Hear earlier takes while recording (use earbuds)</label>
+      <div class="shoot-row">
+        <button type="button" class="chip" id="timerBtn">Timer 5s</button>
+        <button type="button" class="shutter" id="shutter" aria-label="Take"><i></i></button>
+        <button type="button" class="chip ink" id="doneBtn">Done</button>
+      </div>
+      <div class="shoot-links">
+        <button type="button" class="linkish" id="skipPlateBtn">Skip, I'll paint the clones in by hand</button>
+        <button type="button" class="linkish" id="regrabBtn" hidden>Grab the empty room again</button>
+      </div>
+    </div>
+
+    <!-- edit controls -->
+    <div class="panel" id="editPanel" hidden>
+      <div class="transport" id="transport" hidden>
+        <button type="button" class="icon-btn" id="playBtn" aria-label="Play">&#9654;</button>
+        <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Position">
+        <span class="time" id="timeLab">0.0s</span>
+      </div>
+
+      <div class="layer-head">
+        <h2 id="layerTitle">Take 1</h2>
+        <div class="layer-btns">
+          <button type="button" class="chip" id="reshootBtn">Reshoot</button>
+          <button type="button" class="chip warnc" id="deleteBtn">Delete</button>
+        </div>
+      </div>
+      <p class="layer-note" id="layerNote"></p>
+
+      <div id="takeTools">
+        <div class="row wrap">
+          <button type="button" class="toggle" id="autoBtn" aria-pressed="true"><i></i>Auto cut</button>
+          <button type="button" class="toggle" id="cutBtn" aria-pressed="true"><i></i>Show cut</button>
+          <button type="button" class="toggle" id="lightBtn" aria-pressed="true"><i></i>Match light</button>
+        </div>
+        <div id="autoSliders">
+          <label class="slider">
+            <span class="lab">Sensitivity <b id="thrVal">5</b></span>
+            <input type="range" id="thr" min="1" max="10" value="5">
+          </label>
+          <label class="slider">
+            <span class="lab">Grow <b id="growVal">2</b></span>
+            <input type="range" id="grow" min="0" max="8" value="2">
+          </label>
+          <label class="slider">
+            <span class="lab">Soft edge <b id="softVal">3</b></span>
+            <input type="range" id="soft" min="0" max="8" value="3">
+          </label>
+        </div>
+        <div class="brush-box">
+          <div class="seg four" id="brushSeg" role="group" aria-label="Brush">
+            <button type="button" data-v="off" class="on">Look</button>
+            <button type="button" data-v="keep">Keep</button>
+            <button type="button" data-v="remove">Remove</button>
+            <button type="button" data-v="auto">Auto</button>
+          </div>
+          <div class="row">
+            <label class="slider grow1">
+              <span class="lab">Brush <b id="sizeVal">16</b></span>
+              <input type="range" id="size" min="4" max="48" value="16">
+            </label>
+            <button type="button" class="chip" id="undoBtn">Undo</button>
+          </div>
+          <p class="tiny" id="brushNote">Keep paints this take in. Remove hides it. Auto hands the spot back to the auto cut.</p>
+        </div>
+        <div id="videoTools" hidden>
+          <label class="slider">
+            <span class="lab">Start later <b id="delayVal">0.0s</b></span>
+            <input type="range" id="delay" min="0" max="50" value="0">
+          </label>
+          <button type="button" class="toggle" id="soundBtn" aria-pressed="true"><i></i>Sound from this take</button>
+        </div>
+      </div>
+
+      <div class="row bottom-row">
+        <button type="button" class="btn" id="addBtn">Add take</button>
+        <button type="button" class="btn pink grow1" id="exportBtn">Save</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SHEETS ============ -->
+<div class="sheet" id="newSheet" hidden>
+  <div class="card">
+    <div class="tag">START OVER?</div>
+    <h2>Clear the shot you have?</h2>
+    <p>You have a shot in progress. Starting a new one clears it.</p>
+    <button type="button" class="btn pink wide" id="newYes">Start new</button>
+    <button type="button" class="btn wide" id="newNo">Keep it</button>
+  </div>
+</div>
+
+<div class="sheet" id="exportSheet" hidden>
+  <div class="card">
+    <div class="tag" id="expTag">SAVE</div>
+    <div id="expWorking">
+      <h2>Printing your clones</h2>
+      <p id="expWorkNote">The video plays once in real time. Keep this screen open.</p>
+      <div class="bar-prog"><i id="expBar"></i></div>
+      <button type="button" class="btn wide" id="expCancel">Cancel</button>
+    </div>
+    <div id="expDone" hidden>
+      <img id="expImg" alt="" hidden>
+      <video id="expVideo" playsinline loop controls hidden></video>
+      <p class="tiny" id="expInfo"></p>
+      <button type="button" class="btn pink wide" id="expSave">Save to Photos</button>
+      <a class="btn wide" id="expLink" download hidden>Download file</a>
+      <button type="button" class="btn wide" id="expClose">Done</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<div id="pool" aria-hidden="true"><video id="cam" playsinline muted autoplay></video></div>
+<script src="app.js"></script>
+</body>
+</html>
