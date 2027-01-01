@@ -291,7 +291,8 @@ const FAKE_CAM = () => {
   await page.click('#strip .thumb:nth-child(3)');
   await page.fill('#delay', '10'); await page.dispatchEvent('#delay', 'input');
   const tot = await D(() => window.Doppel.totalDur());
-  check(Math.abs(tot - (1 + Math.max(2.4, 0) )) < 2 && tot > 2.6, 'Start later stretches the video (' + tot.toFixed(2) + ' s total)');
+  const d2 = await D(() => window.Doppel.P.takes[1].dur);
+  check(Math.abs(tot - Math.max(v1.dur, 1 + d2)) < 0.05 && tot > v1.dur, 'Start later stretches the video (' + tot.toFixed(2) + ' s total)');
   await page.click('#playBtn'); // pause
   // save the video
   await page.click('#exportBtn');

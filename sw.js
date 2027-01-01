@@ -1,9 +1,22 @@
 // Offline cache for the app itself. Your photos and videos never leave the phone.
-const CACHE = 'doppel-v1.0.0';
+const CACHE = 'doppel-v1.0.1';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/wordmark.png', 'icons/logo.jpg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+// Network first so updates show up, but open the saved copy after 2.5 s on a weak signal, or right away with none.
+// Once the network has fallen behind, the rest of that launch opens from the saved copy at once.
+let slowAt = 0;
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(fetch(e.request).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r; }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+  const req = e.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  e.respondWith(new Promise(resolve => {
+    let done = false;
+    const finish = (r, late) => { if (!done && r) { done = true; if (late) slowAt = Date.now(); resolve(r); } };
+    const saved = () => caches.match(req, { ignoreSearch: true }).then(m => m || (req.mode === 'navigate' ? caches.match('index.html') : null));
+    const timer = setTimeout(() => saved().then(m => finish(m, true)), Date.now() - slowAt < 15000 ? 0 : 2500);
+    fetch(req).then(r => {
+      if (r.ok && r.status === 200) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+      clearTimeout(timer); finish(r);
+    }).catch(() => saved().then(c => { clearTimeout(timer); finish(c || Response.error()); }));
+  }));
 });

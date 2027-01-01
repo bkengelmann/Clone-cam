@@ -6,7 +6,7 @@
    Video takes play together, kept in step by one clock; export records the canvas in real time. */
 (() => {
 'use strict';
-const VERSION = 'v1.0.0';
+const VERSION = 'v1.0.1';
 const $ = id => document.getElementById(id);
 const MG = 256;              // mask grid, long side
 const MAX_TAKES = 6;
